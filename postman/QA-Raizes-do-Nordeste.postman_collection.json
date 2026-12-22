@@ -1,0 +1,64 @@
+﻿{
+  "info": {
+    "_postman_id": "6b37e80a-1d65-4a9d-9a8f-4a3b5d8f1101",
+    "name": "QA - Rede Raizes do Nordeste",
+    "description": "Colecao academica para validar a API demonstrativa local.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000" },
+    { "key": "pedidoId", "value": "1001" }
+  ],
+  "item": [
+    {
+      "name": "CT001 - API disponivel",
+      "request": { "method": "GET", "url": "{{baseUrl}}/health" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+        "pm.test('Status da API OK', function () { pm.expect(pm.response.json().status).to.eql('ok'); });"
+      ]}}]
+    },
+    {
+      "name": "CT002 - Consultar pedido existente",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/pedidos/{{pedidoId}}" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+        "pm.test('Pedido e o esperado', function () { pm.expect(pm.response.json().pedidoId).to.eql(1001); });",
+        "pm.test('Status do pedido presente', function () { pm.expect(pm.response.json().status).to.eql('RECEBIDO'); });"
+      ]}}]
+    },
+    {
+      "name": "CT003 - Pedido inexistente (negativo)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/pedidos/99999999" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('HTTP 404', function () { pm.response.to.have.status(404); });",
+        "pm.test('Mensagem de pedido nao encontrado', function () { pm.expect(pm.response.json().detail).to.eql('Pedido nao encontrado'); });"
+      ]}}]
+    },
+    {
+      "name": "CT004 - Criar pedido valido",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"cliente\": \"Joao Postman\",\n  \"unidade\": \"Unidade Natal\",\n  \"valor\": 42.5,\n  \"forma_pagamento\": \"PIX\"\n}" },
+        "url": "{{baseUrl}}/api/pedidos"
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+        "pm.test('Pedido criado com status RECEBIDO', function () { pm.expect(pm.response.json().status).to.eql('RECEBIDO'); });"
+      ]}}]
+    },
+    {
+      "name": "CT005 - Criar pedido com valor invalido (negativo)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"cliente\": \"Joao Postman\",\n  \"unidade\": \"Unidade Natal\",\n  \"valor\": -10,\n  \"forma_pagamento\": \"PIX\"\n}" },
+        "url": "{{baseUrl}}/api/pedidos"
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('HTTP 422 para dados invalidos', function () { pm.response.to.have.status(422); });"
+      ]}}]
+    }
+  ]
+}
